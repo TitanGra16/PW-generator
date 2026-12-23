@@ -1,16 +1,10 @@
-import {
-  CHARSETS,
-  classifyChar,
-  estimateCrackTime,
-  formatCombinations,
-  generateCredential,
-} from "./crypto-gen.js";
+import { classifyChar, generateCredential } from "./crypto-gen.js";
 import { I18N } from "./i18n.js";
 
 const MODE_CONFIG = Object.freeze({
-  password: { min: 4, max: 64, defaultLen: 20, presets: [12, 16, 20, 24, 32, 48] },
-  passphrase: { min: 3, max: 8, defaultLen: 4, presets: [3, 4, 5, 6, 8] },
-  pin: { min: 4, max: 16, defaultLen: 6, presets: [4, 6, 8, 10, 12] },
+  password: { min: 4, max: 64, defaultLen: 20 },
+  passphrase: { min: 3, max: 8, defaultLen: 4 },
+  pin: { min: 4, max: 16, defaultLen: 6 },
 });
 
 // Volatile in-memory state only: never persisted to storage, cookies, or URL.
@@ -26,8 +20,7 @@ const state = {
   lower: true,
   digits: true,
   symbols: true,
-  symbolProfile: "full",
-  guaranteeEach: true,
+  safeSymbolsOnly: false,
   noAmbiguous: false,
   startWithLetter: false,
   separator: "-",
@@ -46,15 +39,13 @@ let autoClearRemaining = 0;
 
 // DOM references
 const docEl = document.documentElement;
+const terminalWellEl = document.querySelector(".terminal-well");
+const outputHitBtn = document.getElementById("output-copy-hit");
 const outputEl = document.getElementById("password-output");
-const modeReadoutEl = document.getElementById("mode-readout");
 const segmentsWrapEl = document.getElementById("strength-segments");
 const segmentEls = Array.from(segmentsWrapEl.querySelectorAll(".seg"));
 const strengthBadgeEl = document.getElementById("strength-badge");
 const statEntropyEl = document.getElementById("stat-entropy");
-const statPoolEl = document.getElementById("stat-pool");
-const metricCombosEl = document.getElementById("metric-combos");
-const metricCrackEl = document.getElementById("metric-crack");
 
 const btnCopy = document.getElementById("btn-copy");
 const copyLabelEl = document.getElementById("copy-label");
@@ -63,32 +54,33 @@ const iconCopied = document.getElementById("icon-copied");
 const btnGenerate = document.getElementById("btn-generate");
 const btnWipe = document.getElementById("btn-wipe");
 const btnMask = document.getElementById("btn-mask");
-const maskLabelEl = document.getElementById("mask-label");
 const iconEyeOpen = document.getElementById("icon-eye-open");
 const iconEyeClosed = document.getElementById("icon-eye-closed");
 const clipboardTimerEl = document.getElementById("clipboard-timer");
 const srAnnouncerEl = document.getElementById("sr-announcer");
 
 const lengthTitleEl = document.getElementById("length-title");
-const lengthValueEl = document.getElementById("length-value");
+const lengthInputEl = document.getElementById("length-input");
 const lengthRangeEl = document.getElementById("length-range");
 const lengthDecBtn = document.getElementById("length-dec");
 const lengthIncBtn = document.getElementById("length-inc");
-const presetChipsEl = document.getElementById("preset-chips");
 
 const groupPasswordEl = document.getElementById("group-password");
 const groupPassphraseEl = document.getElementById("group-passphrase");
 const groupPinEl = document.getElementById("group-pin");
+const advPasswordEl = document.getElementById("adv-password");
+const advPassphraseEl = document.getElementById("adv-passphrase");
+const advCountEl = document.getElementById("advanced-count");
 
 const optUpper = document.getElementById("opt-upper");
 const optLower = document.getElementById("opt-lower");
 const optDigits = document.getElementById("opt-digits");
 const optSymbols = document.getElementById("opt-symbols");
-const symbolsSampleEl = document.getElementById("symbols-sample");
-const symbolProfileBoxEl = document.getElementById("symbol-profile-box");
 const charsetNoticeEl = document.getElementById("charset-notice");
-const optGuarantee = document.getElementById("opt-guarantee");
+
 const optNoAmbiguous = document.getElementById("opt-no-ambiguous");
+const optSafeSymbols = document.getElementById("opt-safe-symbols");
+const rowSafeSymbolsEl = document.getElementById("row-safe-symbols");
 const optStartLetter = document.getElementById("opt-start-letter");
 
 const ppCapitalize = document.getElementById("pp-capitalize");
@@ -97,9 +89,6 @@ const pinNoRepeat = document.getElementById("pin-no-repeat");
 const optAutoClear = document.getElementById("opt-auto-clear");
 
 const vaultTriggerBtn = document.getElementById("vault-trigger");
-const vaultBoltsEl = document.getElementById("vault-bolts");
-const vaultCaptionEl = document.getElementById("vault-caption");
-
 const langItBtn = document.getElementById("lang-it");
 const langEnBtn = document.getElementById("lang-en");
 const soundToggleBtn = document.getElementById("sound-toggle");
@@ -164,29 +153,6 @@ function announce(message) {
   }, 20);
 }
 
-/**
- * Safely renders text containing optional inline `code` segments without innerHTML.
- */
-function renderFormattedCopy(element, template) {
-  if (!template.includes("`")) {
-    element.textContent = template;
-    return;
-  }
-  const parts = template.split("`");
-  const nodes = [];
-  for (let i = 0; i < parts.length; i++) {
-    if (!parts[i]) continue;
-    if (i % 2 === 1) {
-      const code = document.createElement("code");
-      code.textContent = parts[i];
-      nodes.push(code);
-    } else {
-      nodes.push(document.createTextNode(parts[i]));
-    }
-  }
-  element.replaceChildren(...nodes);
-}
-
 function applyTranslations() {
   const t = dict();
   docEl.lang = state.lang;
@@ -197,7 +163,7 @@ function applyTranslations() {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (key && typeof t[key] === "string") {
-      renderFormattedCopy(el, t[key]);
+      el.textContent = t[key];
     }
   });
 
@@ -216,7 +182,6 @@ function applyTranslations() {
   });
 
   updateLengthLabel();
-  updateMaskButtonUI();
   renderResult();
 }
 
@@ -231,21 +196,20 @@ function updateLengthLabel() {
   }
 }
 
-function renderPresetChips() {
-  const cfg = MODE_CONFIG[state.mode];
-  const currentLen = state.lengths[state.mode];
-  const nodes = cfg.presets.map((len) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `preset-chip${len === currentLen ? " is-active" : ""}`;
-    btn.textContent = String(len);
-    btn.addEventListener("click", () => {
-      setLength(len);
-      playSound([523]);
-    });
-    return btn;
-  });
-  presetChipsEl.replaceChildren(...nodes);
+function updateAdvancedBadge() {
+  let active = 0;
+  if (state.mode === "password") {
+    if (state.noAmbiguous) active += 1;
+    if (state.symbols && state.safeSymbolsOnly) active += 1;
+    if (state.startWithLetter) active += 1;
+  } else if (state.mode === "passphrase") {
+    if (!state.capitalize) active += 1;
+    if (!state.includeExtra) active += 1;
+  }
+  if (state.autoClearClipboard) active += 1;
+
+  advCountEl.hidden = active === 0;
+  advCountEl.textContent = active > 0 ? `+${active}` : "";
 }
 
 function syncModeControls() {
@@ -255,39 +219,38 @@ function syncModeControls() {
   lengthRangeEl.min = String(cfg.min);
   lengthRangeEl.max = String(cfg.max);
   lengthRangeEl.value = String(currentLen);
-  lengthValueEl.textContent = String(currentLen);
+
+  lengthInputEl.min = String(cfg.min);
+  lengthInputEl.max = String(cfg.max);
+  lengthInputEl.value = String(currentLen);
 
   groupPasswordEl.hidden = state.mode !== "password";
   groupPassphraseEl.hidden = state.mode !== "passphrase";
   groupPinEl.hidden = state.mode !== "pin";
 
+  advPasswordEl.hidden = state.mode !== "password";
+  advPassphraseEl.hidden = state.mode !== "passphrase";
+
   updateLengthLabel();
-  renderPresetChips();
+  updateAdvancedBadge();
 }
 
-function updateSymbolSampleUI() {
-  const count =
-    state.symbolProfile === "safe"
-      ? CHARSETS.symbolsSafe.length
-      : CHARSETS.symbolsFull.length;
-  symbolsSampleEl.textContent =
-    state.symbolProfile === "safe"
-      ? `!@#$-_+=? (${count})`
-      : `!@#$%^&*... (${count})`;
-  symbolProfileBoxEl.hidden = !state.symbols;
+function syncSafeSymbolsToggle() {
+  optSafeSymbols.disabled = !state.symbols;
+  rowSafeSymbolsEl.classList.toggle("is-disabled", !state.symbols);
+  updateAdvancedBadge();
 }
 
 function updateMaskButtonUI() {
-  const t = dict();
   btnMask.setAttribute("aria-pressed", String(state.masked));
   iconEyeOpen.hidden = state.masked;
   iconEyeClosed.hidden = !state.masked;
-  maskLabelEl.textContent = state.masked ? t.showBtn : t.hideBtn;
 }
 
 function resetCopyFeedback() {
   window.clearTimeout(copyFeedbackTimeout);
   btnCopy.classList.remove("is-copied");
+  terminalWellEl.classList.remove("flash-copied");
   iconCopy.hidden = false;
   iconCopied.hidden = true;
   copyLabelEl.textContent = dict().copyBtn;
@@ -319,36 +282,23 @@ function renderResult() {
   if (!currentResult || !currentResult.value) {
     outputEl.classList.add("is-wiped");
     outputEl.textContent = t.wipedOutput;
-    modeReadoutEl.textContent = t.readoutEmpty;
+    outputHitBtn.disabled = true;
     segmentsWrapEl.dataset.level = "empty";
     segmentEls.forEach((seg) => seg.classList.remove("on"));
     strengthBadgeEl.dataset.level = "empty";
     strengthBadgeEl.textContent = t.levels.empty;
     statEntropyEl.textContent = "0 bit";
-    statPoolEl.textContent = "0";
-    metricCombosEl.textContent = "—";
-    metricCrackEl.textContent = "—";
     vaultTriggerBtn.dataset.level = "empty";
-    vaultBoltsEl.setAttribute("visibility", "hidden");
-    vaultCaptionEl.textContent = t.vaultTitles.empty;
     btnCopy.disabled = true;
     return;
   }
 
   btnCopy.disabled = false;
+  outputHitBtn.disabled = false;
   outputEl.classList.remove("is-wiped");
   renderPasswordCharacters(currentResult.value, currentResult.separator);
 
-  const len = state.lengths[state.mode];
-  if (state.mode === "passphrase") {
-    modeReadoutEl.textContent = t.readoutPassphrase(len);
-  } else if (state.mode === "pin") {
-    modeReadoutEl.textContent = t.readoutPin(len);
-  } else {
-    modeReadoutEl.textContent = t.readoutPassword(len);
-  }
-
-  const { level, segments, entropyBits, poolSize } = currentResult;
+  const { level, segments, entropyBits } = currentResult;
   segmentsWrapEl.dataset.level = level;
   segmentEls.forEach((seg, idx) => {
     seg.classList.toggle("on", idx < segments);
@@ -356,19 +306,8 @@ function renderResult() {
 
   strengthBadgeEl.dataset.level = level;
   strengthBadgeEl.textContent = t.levels[level];
-  statEntropyEl.textContent = `${entropyBits.toFixed(1)} bit`;
-  statPoolEl.textContent =
-    state.mode === "passphrase" ? t.poolWords(poolSize) : String(poolSize);
-
-  metricCombosEl.textContent = formatCombinations(entropyBits);
-  metricCrackEl.textContent = estimateCrackTime(entropyBits, state.lang);
-
+  statEntropyEl.textContent = `${Math.round(entropyBits)} bit`;
   vaultTriggerBtn.dataset.level = level;
-  vaultBoltsEl.setAttribute(
-    "visibility",
-    level === "strong" || level === "vault" ? "visible" : "hidden",
-  );
-  vaultCaptionEl.textContent = t.vaultTitles[level];
 }
 
 function bounceVaultSprite() {
@@ -387,8 +326,8 @@ function regenerate(announceToSr = false) {
     lower: state.lower,
     digits: state.digits,
     symbols: state.symbols,
-    symbolProfile: state.symbolProfile,
-    guaranteeEach: state.guaranteeEach,
+    symbolProfile: state.safeSymbolsOnly ? "safe" : "full",
+    guaranteeEach: true,
     noAmbiguous: state.noAmbiguous,
     startWithLetter: state.startWithLetter,
     separator: state.separator,
@@ -402,15 +341,14 @@ function regenerate(announceToSr = false) {
   }
 }
 
-function setLength(nextVal) {
+function setLength(nextVal, syncTextInput = true) {
   const cfg = MODE_CONFIG[state.mode];
   const clamped = Math.max(cfg.min, Math.min(cfg.max, Math.round(nextVal)));
   state.lengths[state.mode] = clamped;
   lengthRangeEl.value = String(clamped);
-  lengthValueEl.textContent = String(clamped);
-  Array.from(presetChipsEl.children).forEach((chip, index) => {
-    chip.classList.toggle("is-active", cfg.presets[index] === clamped);
-  });
+  if (syncTextInput) {
+    lengthInputEl.value = String(clamped);
+  }
   regenerate();
 }
 
@@ -480,6 +418,7 @@ async function handleCopy() {
     await writeClipboard(currentResult.value);
     window.clearTimeout(copyFeedbackTimeout);
     btnCopy.classList.add("is-copied");
+    terminalWellEl.classList.add("flash-copied");
     iconCopy.hidden = true;
     iconCopied.hidden = false;
     copyLabelEl.textContent = dict().copiedBtn;
@@ -489,7 +428,7 @@ async function handleCopy() {
 
     copyFeedbackTimeout = window.setTimeout(() => {
       resetCopyFeedback();
-    }, 2200);
+    }, 2000);
   } catch {
     playSound([220, 185]);
   }
@@ -524,7 +463,7 @@ function showCharsetNotice() {
   playSound([220, 185]);
   noticeTimeout = window.setTimeout(() => {
     charsetNoticeEl.hidden = true;
-  }, 3000);
+  }, 2600);
 }
 
 function handleCharsetToggle(key, checkbox) {
@@ -543,7 +482,7 @@ function handleCharsetToggle(key, checkbox) {
   charsetNoticeEl.hidden = true;
   state[key] = checkbox.checked;
   if (key === "symbols") {
-    updateSymbolSampleUI();
+    syncSafeSymbolsToggle();
   }
   playSound([523]);
   regenerate();
@@ -551,6 +490,7 @@ function handleCharsetToggle(key, checkbox) {
 
 // Event bindings
 btnCopy.addEventListener("click", handleCopy);
+outputHitBtn.addEventListener("click", handleCopy);
 
 btnGenerate.addEventListener("click", () => {
   bounceVaultSprite();
@@ -586,54 +526,55 @@ document.querySelectorAll('input[name="gen-mode"]').forEach((radio) => {
 });
 
 lengthRangeEl.addEventListener("input", () => {
-  setLength(Number(lengthRangeEl.value));
+  setLength(Number(lengthRangeEl.value), true);
+});
+
+lengthInputEl.addEventListener("input", () => {
+  const cfg = MODE_CONFIG[state.mode];
+  const parsed = Number.parseInt(lengthInputEl.value, 10);
+  if (Number.isFinite(parsed) && parsed >= cfg.min && parsed <= cfg.max) {
+    setLength(parsed, false);
+  }
+});
+
+lengthInputEl.addEventListener("change", () => {
+  const cfg = MODE_CONFIG[state.mode];
+  const parsed = Number.parseInt(lengthInputEl.value, 10);
+  setLength(Number.isFinite(parsed) ? parsed : cfg.defaultLen, true);
 });
 
 lengthDecBtn.addEventListener("click", () => {
-  setLength(state.lengths[state.mode] - 1);
+  setLength(state.lengths[state.mode] - 1, true);
   playSound([494]);
 });
 
 lengthIncBtn.addEventListener("click", () => {
-  setLength(state.lengths[state.mode] + 1);
+  setLength(state.lengths[state.mode] + 1, true);
   playSound([587]);
 });
 
 optUpper.addEventListener("change", () => handleCharsetToggle("upper", optUpper));
 optLower.addEventListener("change", () => handleCharsetToggle("lower", optLower));
-optDigits.addEventListener("change", () =>
-  handleCharsetToggle("digits", optDigits),
-);
-optSymbols.addEventListener("change", () =>
-  handleCharsetToggle("symbols", optSymbols),
-);
+optDigits.addEventListener("change", () => handleCharsetToggle("digits", optDigits));
+optSymbols.addEventListener("change", () => handleCharsetToggle("symbols", optSymbols));
 
-document.querySelectorAll('input[name="sym-profile"]').forEach((radio) => {
-  radio.addEventListener("change", (e) => {
-    const target = e.target;
-    if (target instanceof HTMLInputElement && target.checked) {
-      state.symbolProfile = target.value;
-      updateSymbolSampleUI();
-      playSound([523]);
-      regenerate();
-    }
-  });
-});
-
-optGuarantee.addEventListener("change", () => {
-  state.guaranteeEach = optGuarantee.checked;
+optNoAmbiguous.addEventListener("change", () => {
+  state.noAmbiguous = optNoAmbiguous.checked;
+  updateAdvancedBadge();
   playSound([523]);
   regenerate();
 });
 
-optNoAmbiguous.addEventListener("change", () => {
-  state.noAmbiguous = optNoAmbiguous.checked;
+optSafeSymbols.addEventListener("change", () => {
+  state.safeSymbolsOnly = optSafeSymbols.checked;
+  updateAdvancedBadge();
   playSound([523]);
   regenerate();
 });
 
 optStartLetter.addEventListener("change", () => {
   state.startWithLetter = optStartLetter.checked;
+  updateAdvancedBadge();
   playSound([523]);
   regenerate();
 });
@@ -651,12 +592,14 @@ document.querySelectorAll('input[name="pp-sep"]').forEach((radio) => {
 
 ppCapitalize.addEventListener("change", () => {
   state.capitalize = ppCapitalize.checked;
+  updateAdvancedBadge();
   playSound([523]);
   regenerate();
 });
 
 ppExtra.addEventListener("change", () => {
   state.includeExtra = ppExtra.checked;
+  updateAdvancedBadge();
   playSound([523]);
   regenerate();
 });
@@ -672,6 +615,7 @@ optAutoClear.addEventListener("change", () => {
   if (!state.autoClearClipboard) {
     stopAutoClearTimer();
   }
+  updateAdvancedBadge();
   playSound([523]);
 });
 
@@ -725,6 +669,6 @@ window.addEventListener("pageshow", (e) => {
 });
 
 // Boot initial volatile session
-updateSymbolSampleUI();
+syncSafeSymbolsToggle();
 syncModeControls();
 regenerate();

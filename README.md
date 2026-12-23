@@ -12,9 +12,9 @@ Generatore web di **password**, **passphrase** e **PIN** crittograficamente sicu
   - **Password** (`4–64` caratteri): inclusione configurabile di maiuscole (`A–Z`), minuscole (`a–z`), numeri (`0–9`) e simboli (profilo completo a 28 simboli oppure profilo compatibile `!@#$-_+=?`), garanzia di almeno un carattere per ogni set attivo tramite shuffle crittografico Fisher-Yates, esclusione dei caratteri ambigui (`0, O, o, 1, l, I, |`) e opzione per iniziare con una lettera.
   - **Passphrase** (`3–8` parole): dizionario integrato di `1.192` parole univoche (~`10,22 bit` per parola), separatore a scelta (`-`, `.`, `_`, spazio), iniziali maiuscole e inserimento casuale di cifra + simbolo.
   - **PIN** (`4–16` cifre): estrazione uniforme con opzione per evitare cifre identiche adiacenti.
-- **Analisi di sicurezza in tempo reale**
-  - Calcolo dell'entropia reale in bit, barra pixel a 16 segmenti, numero di combinazioni possibili e stima di resistenza a brute-force offline (`10¹⁰` tentativi/secondo).
-  - Evidenziazione cromatica di lettere, numeri e simboli + modalità **Cela / Mostra** contro sguardi indiscreti.
+- **Interfaccia compatta a schermata singola**
+  - Copia immediata sia tramite il pulsante primario sia **cliccando direttamente sulla password**, input numerico modificabile per la lunghezza, 4 toggle rapidi (`A–Z`, `a–z`, `0–9`, `!@#`) e menu `<details>` **Opzioni avanzate** chiuso di default per mantenere la vista pulita.
+  - Barra pixel a 12 segmenti con calcolo dell'entropia reale in bit, evidenziazione cromatica di lettere, numeri e simboli e modalità **Mostra / Nascondi**.
 - **Architettura Zero-Tracce**
   - **Zero storage:** nessun utilizzo di `localStorage`, `sessionStorage`, `IndexedDB`, cookie, parametri URL o campi `<input>` soggetti ad autofill.
   - **Zero rete:** `Content-Security-Policy` restrittiva con `connect-src 'none'` e `form-action 'none'`; tutti i font (`Jersey 10`, `Space Grotesk`, `JetBrains Mono`) e le icone pixel SVG sono ospitati localmente.

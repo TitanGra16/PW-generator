@@ -71,11 +71,11 @@ export function classifyChar(ch, separator = "") {
 
 export function classifyEntropy(bits) {
   if (bits <= 0) return { level: "empty", segments: 0 };
-  const segments = Math.max(1, Math.min(16, Math.round((bits / 128) * 16)));
-  if (bits < 45) return { level: "weak", segments: Math.min(segments, 5) };
-  if (bits < 68) return { level: "fair", segments: Math.max(5, Math.min(segments, 9)) };
-  if (bits < 98) return { level: "strong", segments: Math.max(9, Math.min(segments, 13)) };
-  return { level: "vault", segments: Math.max(13, segments) };
+  const segments = Math.max(1, Math.min(12, Math.round((bits / 120) * 12)));
+  if (bits < 45) return { level: "weak", segments: Math.min(segments, 3) };
+  if (bits < 68) return { level: "fair", segments: Math.max(4, Math.min(segments, 6)) };
+  if (bits < 98) return { level: "strong", segments: Math.max(7, Math.min(segments, 9)) };
+  return { level: "vault", segments: Math.max(10, segments) };
 }
 
 /**
