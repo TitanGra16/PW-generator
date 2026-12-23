@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none';"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>PW-Generator — Generatore di password sicure · TitanGra16</title>
+    <meta
+      name="description"
+      content="Generatore di password, passphrase e PIN crittograficamente sicuri via Web Crypto API. Esecuzione 100% locale in RAM: zero salvataggi, zero cookie, zero rete."
+    />
+    <meta name="theme-color" content="#080c11" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="it_IT" />
+    <meta
+      property="og:title"
+      content="PW-Generator — Password sicure a zero tracce · TitanGra16"
+    />
+    <meta
+      property="og:description"
+      content="Genera password, passphrase e PIN casuali nel browser con Web Crypto API. Nessun dato salvato o trasmesso."
+    />
+    <meta
+      property="og:url"
+      content="https://titangra16.github.io/PW-generator/"
+    />
+    <link rel="canonical" href="https://titangra16.github.io/PW-generator/" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main-content" data-i18n="skip">Vai al generatore</a>
+
+    <header id="top">
+      <div class="wrap mast">
+        <a
+          class="brand"
+          href="https://titangra16.github.io/"
+          aria-label="TitanGra16 · Portfolio di Giuseppe Maglione"
+        >
+          <img src="./assets/keylock.svg" width="42" height="28" alt="" />
+          <span>TitanGra<span class="brand-accent">16</span></span>
+          <span class="brand-tag">PW-GEN</span>
+        </a>
+
+        <nav class="mast-nav" aria-label="Navigazione principale" data-i18n-aria="navLabel">
+          <a href="https://titangra16.github.io/">
+            <span data-i18n="navPortfolio">Portfolio</span>
+          </a>
+          <a href="#architettura">
+            <span data-i18n="navSecurity">Sicurezza</span>
+          </a>
+          <a
+            href="https://github.com/TitanGra16/PW-generator"
+            rel="noopener noreferrer"
+          >
+            <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M8 0C3.58 0 0 3.66 0 8.17c0 3.61 2.29 6.67 5.47 7.76.4.07.55-.18.55-.4l-.01-1.52c-2.23.49-2.7-1.1-2.7-1.1-.36-.95-.89-1.2-.89-1.2-.73-.51.05-.5.05-.5.8.06 1.23.85 1.23.85.71 1.25 1.87.89 2.33.68.07-.53.28-.89.51-1.09-1.78-.21-3.65-.91-3.65-4.04 0-.9.31-1.63.82-2.2-.08-.21-.36-1.04.08-2.17 0 0 .67-.22 2.2.84A7.53 7.53 0 0 1 8 3.8c.68 0 1.36.09 2 .28 1.53-1.06 2.2-.84 2.2-.84.44 1.13.16 1.96.08 2.17.51.57.82 1.3.82 2.2 0 3.14-1.87 3.83-3.66 4.03.29.26.55.75.55 1.52l-.01 2.37c0 .22.14.48.55.4A8.16 8.16 0 0 0 16 8.17C16 3.66 12.42 0 8 0Z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </a>
+        </nav>
+
+        <div class="controls">
+          <div
+            class="language"
+            role="group"
+            aria-label="Lingua"
+            data-i18n-aria="langGroup"
+          >
+            <button
+              type="button"
+              id="lang-it"
+              aria-pressed="true"
+              lang="it"
+              aria-label="IT · Italiano"
+            >
+              IT
+            </button>
+            <span aria-hidden="true">/</span>
+            <button
+              type="button"
+              id="lang-en"
+              aria-pressed="false"
+              lang="en"
+              aria-label="EN · English"
+            >
+              EN
+            </button>
+          </div>
+
+          <button
+            type="button"
+            id="sound-toggle"
+            class="icon-btn"
+            aria-pressed="false"
+            aria-label="Effetti sonori 8-bit"
+            title="Effetti sonori 8-bit"
+            data-i18n-aria="soundLabel"
+            data-i18n-title="soundLabel"
+          >
+            <svg class="icon mute" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1zM10 6h1V5h1v1h1v1h1V6h1V5h1v2h-1v2h1v2h-1v-1h-1V9h-1v1h-1v1h-2v-1h1V9h1V7h-1V6z"
+              />
+            </svg>
+            <svg class="icon sound" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M1 6h3V5h1V4h1V3h1V2h2v12H7v-1H6v-1H5v-1H4v-1H1zM10 5h1v1h1v4h-1v1h-1zM12 3h1v1h1v1h1v6h-1v1h-1v1h-1v-2h1V5h-1z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="stage" aria-labelledby="page-title">
+        <div class="sky-decor" aria-hidden="true">
+          <i class="star"></i>
+          <i class="star"></i>
+          <i class="star"></i>
+          <i class="star"></i>
+          <i class="firefly"></i>
+          <i class="firefly"></i>
+        </div>
+
+        <div class="wrap">
+          <div class="stage-head">
+            <div>
+              <p class="status-line">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                  <path
+                    fill-rule="evenodd"
+                    d="M6 1h4v1h3v1h1v5h-1v3h-1v2h-2v1H9v1H7v-1H6v-1H4v-2H3V8H2V3h1V2h3zm4 4h1v2h-1v1H9v1H8v1H6V9H5V7h1v1h2V7h1V6h1z"
+                  />
+                </svg>
+                <span data-i18n="statusLine">
+                  Web Crypto CSPRNG · Solo in RAM, zero dati salvati
+                </span>
+              </p>
+              <h1 id="page-title">
+                <b data-i18n="titleLead">Password</b>
+                <span data-i18n="titleAccent">Sicure</span><i aria-hidden="true"></i>
+              </h1>
+            </div>
+            <p class="stage-lede" data-i18n="stageLede">
+              Genera credenziali casuali pronte da incollare nei tuoi account. Chiudi la scheda e non resta alcuna traccia.
+            </p>
+          </div>
+
+          <!-- Recessed Password Terminal -->
+          <div class="terminal-frame">
+            <div class="terminal-well">
+              <span class="register top" aria-hidden="true"></span>
+              <span class="register bottom" aria-hidden="true"></span>
+
+              <div class="terminal-meta">
+                <span id="mode-readout" class="mode-readout">PASSWORD · 20 CAR.</span>
+                <div class="syntax-key" aria-hidden="true">
+                  <span><i class="dot-letter"></i> <b data-i18n="keyLetters">Lettere</b></span>
+                  <span><i class="dot-digit"></i> <b data-i18n="keyDigits">Numeri</b></span>
+                  <span><i class="dot-symbol"></i> <b data-i18n="keySymbols">Simboli</b></span>
+                </div>
+              </div>
+
+              <div class="terminal-row">
+                <output
+                  id="password-output"
+                  class="password-output"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></output>
+
+                <div class="terminal-tools">
+                  <button
+                    type="button"
+                    id="btn-mask"
+                    class="mini-btn"
+                    aria-pressed="false"
+                    aria-label="Nascondi password sullo schermo"
+                    title="Mostra o nascondi a schermo"
+                    data-i18n-aria="maskAria"
+                    data-i18n-title="maskTitle"
+                  >
+                    <svg
+                      id="icon-eye-open"
+                      class="icon"
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="currentColor"
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        d="M4 4h8v1h2v2h1v2h-1v2h-2v1H4v-1H2V9H1V7h1V5h2zm1 2v1H3v2h2v1h6V9h2V7h-2V6zm2 1h2v2H7z"
+                      />
+                    </svg>
+                    <svg
+                      id="icon-eye-closed"
+                      class="icon"
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="currentColor"
+                      hidden
+                    >
+                      <path
+                        fill-rule="evenodd"
+                        d="M2 2h2v1h1v1h6v1h2v2h1v2h-1v2h-1v1h1v1h1v2h-2v-1h-1v-1H4v-1H2V9H1V7h1V5h1V4H2zm4 4v1h1v1h2V6zm-3 1v2h2v1h4V9H8V8H7V7z"
+                      />
+                    </svg>
+                    <span id="mask-label" data-i18n="hideBtn">Cela</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="telemetry-bar">
+                <div class="strength-meter">
+                  <div
+                    id="strength-segments"
+                    class="segments"
+                    data-level="vault"
+                    aria-hidden="true"
+                  >
+                    <i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i>
+                    <i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i>
+                    <i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i>
+                    <i class="seg"></i><i class="seg"></i><i class="seg"></i><i class="seg"></i>
+                  </div>
+                  <span id="strength-badge" class="strength-badge" data-level="vault">
+                    CORAZZATA
+                  </span>
+                </div>
+
+                <div class="telemetry-stats">
+                  <span>
+                    <span data-i18n="entropyLabel">Entropia</span>:
+                    <strong id="stat-entropy">131.1 bit</strong>
+                  </span>
+                  <span>
+                    <span data-i18n="poolLabel">Pool</span>:
+                    <strong id="stat-pool">90</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Arcade Actions -->
+          <div class="actions-bar">
+            <button type="button" id="btn-copy" class="button primary">
+              <svg
+                id="icon-copy"
+                class="icon"
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M4 1h9v10h-2V3H4zm-2 3h9v11H2zm2 2v7h5V6z"
+                />
+              </svg>
+              <svg
+                id="icon-copied"
+                class="icon"
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                hidden
+              >
+                <path
+                  fill-rule="evenodd"
+                  d="M13 3h2v2h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v1H6v-1H5v-1H4V9H3V8H2V6h2v1h1v1h1v1h1V8h1V7h1V6h1V5h1V4h2z"
+                />
+              </svg>
+              <span id="copy-label" data-i18n="copyBtn">Copia password</span>
+            </button>
+
+            <button type="button" id="btn-generate" class="button">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M2 1h12v1h1v12h-1v1H2v-1H1V2h1zm1 2v10h10V3zm1 1h2v2H4zm6 0h2v2h-2zM7 7h2v2H7zm-3 3h2v2H4zm6 0h2v2h-2z"
+                />
+              </svg>
+              <span data-i18n="generateBtn">Rigenera</span>
+            </button>
+
+            <span id="clipboard-timer" class="clipboard-timer" hidden></span>
+
+            <button type="button" id="btn-wipe" class="button wipe-btn">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M2 2h12v2h1v2h-2v8h-1v1H4v-1H3V6H1V4h1zm4-1h4v1H6zM5 6v6h2V6zm4 0v6h2V6z"
+                />
+              </svg>
+              <span data-i18n="wipeBtn">Azzera tutto</span>
+            </button>
+          </div>
+
+          <span
+            id="sr-announcer"
+            class="visually-hidden"
+            role="status"
+            aria-live="assertive"
+          ></span>
+        </div>
+      </section>
+
+      <!-- Workbench: Configuration + Vault Status -->
+      <section class="wrap workbench" aria-labelledby="config-title">
+        <!-- Left Panel: Configuration -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <h2 id="config-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M1 3h4V2h2v4H5V5H1zm8 0h6v2H9zm-8 4h8V6h2v4H9V9H1zm12 0h2v2h-2zM1 11h2v-1h2v4H3v-1H1zm6 0h8v2H7z"
+                />
+              </svg>
+              <span data-i18n="configHeading">Parametri</span>
+            </h2>
+            <span class="shortcut-hint">
+              <span data-i18n="shortcutGenerate">Premi</span> <kbd>R</kbd>
+              <span data-i18n="shortcutSuffix">per rigenerare</span>
+            </span>
+          </div>
+
+          <!-- Mode Selector -->
+          <div class="control-block">
+            <div class="block-label">
+              <span data-i18n="modeLabel">Modalità</span>
+            </div>
+            <fieldset class="mode-tabs">
+              <legend class="visually-hidden" data-i18n="modeLabel">Modalità</legend>
+              <label>
+                <input
+                  type="radio"
+                  id="mode-password"
+                  name="gen-mode"
+                  value="password"
+                  autocomplete="off"
+                  checked
+                />
+                <span data-i18n="modePassword">Password</span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  id="mode-passphrase"
+                  name="gen-mode"
+                  value="passphrase"
+                  autocomplete="off"
+                />
+                <span data-i18n="modePassphrase">Passphrase</span>
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  id="mode-pin"
+                  name="gen-mode"
+                  value="pin"
+                  autocomplete="off"
+                />
+                <span data-i18n="modePin">PIN</span>
+              </label>
+            </fieldset>
+          </div>
+
+          <!-- Length Slider + Presets -->
+          <div class="control-block">
+            <div class="block-label">
+              <label for="length-range" id="length-title" data-i18n="lengthChars">
+                Lunghezza caratteri
+              </label>
+              <span id="length-value" class="length-value">20</span>
+            </div>
+
+            <div class="slider-row">
+              <button
+                type="button"
+                id="length-dec"
+                class="step-btn"
+                aria-label="Riduci lunghezza"
+                data-i18n-aria="decLength"
+              >
+                −
+              </button>
+              <input
+                type="range"
+                id="length-range"
+                min="4"
+                max="64"
+                step="1"
+                value="20"
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                id="length-inc"
+                class="step-btn"
+                aria-label="Aumenta lunghezza"
+                data-i18n-aria="incLength"
+              >
+                +
+              </button>
+            </div>
+
+            <div
+              id="preset-chips"
+              class="preset-chips"
+              role="group"
+              aria-label="Lunghezze rapide"
+              data-i18n-aria="quickLengths"
+            ></div>
+          </div>
+
+          <!-- Password Mode Options -->
+          <div id="group-password" class="control-block">
+            <div class="block-label">
+              <span data-i18n="charsetsLabel">Set di caratteri inclusi</span>
+            </div>
+
+            <div class="charset-grid">
+              <label class="charset-card">
+                <input
+                  type="checkbox"
+                  id="opt-upper"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="charset-text">
+                  <span class="charset-name" data-i18n="optUpper">Maiuscole</span>
+                  <span class="charset-sample">A–Z (26)</span>
+                </span>
+              </label>
+
+              <label class="charset-card">
+                <input
+                  type="checkbox"
+                  id="opt-lower"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="charset-text">
+                  <span class="charset-name" data-i18n="optLower">Minuscole</span>
+                  <span class="charset-sample">a–z (26)</span>
+                </span>
+              </label>
+
+              <label class="charset-card">
+                <input
+                  type="checkbox"
+                  id="opt-digits"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="charset-text">
+                  <span class="charset-name" data-i18n="optDigits">Numeri</span>
+                  <span class="charset-sample">0–9 (10)</span>
+                </span>
+              </label>
+
+              <label class="charset-card">
+                <input
+                  type="checkbox"
+                  id="opt-symbols"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="charset-text">
+                  <span class="charset-name" data-i18n="optSymbols">Simboli</span>
+                  <span id="symbols-sample" class="charset-sample">!@#$%^&amp;*... (28)</span>
+                </span>
+              </label>
+            </div>
+
+            <div id="charset-notice" class="notice-toast" hidden></div>
+
+            <!-- Symbol profile sub-selector -->
+            <div id="symbol-profile-box" class="sub-control">
+              <span class="sub-label" data-i18n="symbolSetLabel">Profilo simboli</span>
+              <fieldset class="chip-group">
+                <legend class="visually-hidden" data-i18n="symbolSetLabel">Profilo simboli</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="sym-profile"
+                    id="sym-full"
+                    value="full"
+                    autocomplete="off"
+                    checked
+                  />
+                  <span data-i18n="symFull">Completi (28)</span>
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="sym-profile"
+                    id="sym-safe"
+                    value="safe"
+                    autocomplete="off"
+                  />
+                  <span data-i18n="symSafe">Compatibili !@#$-_+=? (10)</span>
+                </label>
+              </fieldset>
+            </div>
+
+            <div class="rules-stack spaced-top">
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  id="opt-guarantee"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="check-copy">
+                  <span class="check-title" data-i18n="optGuarantee">
+                    Garantisci almeno un carattere per tipo selezionato
+                  </span>
+                  <span class="check-desc" data-i18n="optGuaranteeDesc">
+                    Mescolato con shuffle crittografico Fisher-Yates senza posizioni fisse.
+                  </span>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  id="opt-no-ambiguous"
+                  autocomplete="off"
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="check-copy">
+                  <span class="check-title" data-i18n="optNoAmbiguous">
+                    Escludi caratteri simili (0, O, o, 1, l, I, |)
+                  </span>
+                  <span class="check-desc" data-i18n="optNoAmbiguousDesc">
+                    Utile quando devi ricopiare la password a mano su un altro dispositivo.
+                  </span>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  id="opt-start-letter"
+                  autocomplete="off"
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="check-copy">
+                  <span class="check-title" data-i18n="optStartLetter">
+                    Inizia con una lettera
+                  </span>
+                  <span class="check-desc" data-i18n="optStartLetterDesc">
+                    Richiesto da alcuni portali legacy o aziendali.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Passphrase Mode Options -->
+          <div id="group-passphrase" class="control-block" hidden>
+            <div class="sub-control flush-top">
+              <span class="sub-label" data-i18n="sepLabel">Separatore tra parole</span>
+              <fieldset class="chip-group">
+                <legend class="visually-hidden" data-i18n="sepLabel">Separatore</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="pp-sep"
+                    value="-"
+                    autocomplete="off"
+                    checked
+                  />
+                  <span data-i18n="sepHyphen">Trattino (-)</span>
+                </label>
+                <label>
+                  <input type="radio" name="pp-sep" value="." autocomplete="off" />
+                  <span data-i18n="sepDot">Punto (.)</span>
+                </label>
+                <label>
+                  <input type="radio" name="pp-sep" value="_" autocomplete="off" />
+                  <span>Underscore (_)</span>
+                </label>
+                <label>
+                  <input type="radio" name="pp-sep" value=" " autocomplete="off" />
+                  <span data-i18n="sepSpace">Spazio</span>
+                </label>
+              </fieldset>
+            </div>
+
+            <div class="rules-stack spaced-top">
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  id="pp-capitalize"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="check-copy">
+                  <span class="check-title" data-i18n="ppCapitalize">
+                    Iniziali maiuscole per ogni parola
+                  </span>
+                </span>
+              </label>
+
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  id="pp-extra"
+                  autocomplete="off"
+                  checked
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="check-copy">
+                  <span class="check-title" data-i18n="ppExtra">
+                    Includi cifra e simbolo casuali
+                  </span>
+                  <span class="check-desc" data-i18n="ppExtraDesc">
+                    Soddisfa i requisiti dei siti che chiedono numeri e caratteri speciali.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- PIN Mode Options -->
+          <div id="group-pin" class="control-block" hidden>
+            <div class="rules-stack">
+              <label class="check-row">
+                <input
+                  type="checkbox"
+                  id="pin-no-repeat"
+                  autocomplete="off"
+                />
+                <span class="px-box" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                    <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                  </svg>
+                </span>
+                <span class="check-copy">
+                  <span class="check-title" data-i18n="pinNoRepeat">
+                    Evita cifre uguali adiacenti (es. 44)
+                  </span>
+                  <span class="check-desc" data-i18n="pinNoRepeatDesc">
+                    Riduce leggermente il pool da 10 a 9 scelte dopo la prima cifra.
+                  </span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Clipboard Auto-Clear Hygiene -->
+          <div class="control-block">
+            <label class="check-row">
+              <input type="checkbox" id="opt-auto-clear" autocomplete="off" />
+              <span class="px-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 12 12" fill="currentColor">
+                  <path d="M9 2h2v2h-1v1H9v1H8v1H7v1H6v1H4V8H3V7H2V5h2v1h1v1h1V6h1V5h1V4h1z" />
+                </svg>
+              </span>
+              <span class="check-copy">
+                <span class="check-title" data-i18n="optAutoClear">
+                  Svuota automaticamente gli appunti dopo 30 secondi
+                </span>
+                <span class="check-desc" data-i18n="optAutoClearDesc">
+                  Sovrascrive gli appunti se la scheda è ancora aperta. Puoi anche usare «Azzera tutto» in qualsiasi momento.
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Right Panel: Interactive Pixel Vault & Zero-Trace Proof -->
+        <aside class="panel-card vault-card" aria-labelledby="vault-title">
+          <div class="panel-head flush-bottom">
+            <h2 id="vault-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M5 1h6v1h1v4h2v1h1v7h-1v1H2v-1H1V7h1V6h2V2h1zm1 2v3h4V3zm1 6v4h2V9z"
+                />
+              </svg>
+              <span data-i18n="vaultHeading">Cassaforte</span>
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            id="vault-trigger"
+            class="vault-display"
+            data-level="vault"
+            aria-label="Clicca sul lucchetto pixel per rigenerare una nuova password"
+            data-i18n-aria="vaultTriggerAria"
+          >
+            <svg
+              class="vault-sprite"
+              viewBox="0 0 48 40"
+              aria-hidden="true"
+              shape-rendering="crispEdges"
+            >
+              <!-- Night stars -->
+              <path fill="#fff3cc" d="M6 6h2v2H6zM40 8h2v2h-2zM8 30h1v1H8zM39 28h1v1h-1z" />
+              <!-- Side cyan locking bolts -->
+              <g id="vault-bolts">
+                <rect x="8" y="21" width="4" height="3" fill="#215e63" />
+                <rect x="8" y="20" width="4" height="3" fill="#44aeb4" />
+                <rect x="36" y="21" width="4" height="3" fill="#215e63" />
+                <rect x="36" y="20" width="4" height="3" fill="#44aeb4" />
+              </g>
+              <!-- Padlock shackle -->
+              <g class="vault-shackle">
+                <path
+                  fill="#6e767d"
+                  d="M17 5h14v2h2v9h-4V8H19v8h-4V7h2z"
+                />
+                <path
+                  fill="#cfd6dc"
+                  d="M18 4h12v2h2v9h-3V7H19v8h-3V6h2z"
+                />
+                <path fill="#ffffff" d="M18 4h11v1H18zM16 6h1v7h-1z" />
+              </g>
+              <!-- Armored golden padlock body -->
+              <path
+                fill="#a35721"
+                d="M13 16h22v2h2v16h-2v2H13v-2h-2V18h2z"
+              />
+              <path
+                fill="#ffcc74"
+                d="M13 15h22v2h2v15h-2v2H13v-2h-2V17h2z"
+              />
+              <path
+                fill="#fff0b5"
+                d="M14 15h20v1H14zM12 17h1v13h-1z"
+              />
+              <!-- Recessed dark plate & keyhole -->
+              <path
+                fill="#191007"
+                d="M19 20h10v10H19zM14 19h2v2h-2zM32 19h2v2h-2zM14 29h2v2h-2zM32 29h2v2h-2z"
+              />
+              <path fill="#ffcc74" d="M23 22h2v3h-2zm0 3h2v3h-2z" />
+              <!-- Reactive pixel LED bar -->
+              <rect class="vault-led" x="15" y="19" width="1" height="1" />
+              <rect class="vault-led" x="32" y="19" width="1" height="1" />
+              <rect class="vault-led" x="19" y="31" width="10" height="2" />
+            </svg>
+            <span id="vault-caption" class="vault-caption">Sigillo Corazzato</span>
+            <span id="vault-sub" class="vault-sub" data-i18n="vaultTapHint">
+              Tocca il lucchetto per rimescolare i byte
+            </span>
+          </button>
+
+          <dl class="metrics-list">
+            <div class="metric-item">
+              <dt data-i18n="metricCombos">Combinazioni</dt>
+              <dd id="metric-combos">—</dd>
+            </div>
+            <div class="metric-item">
+              <dt data-i18n="metricCrack">Brute-force (10 Mld/s)</dt>
+              <dd id="metric-crack">—</dd>
+            </div>
+            <div class="metric-item">
+              <dt data-i18n="metricRng">Sorgente entropia</dt>
+              <dd>crypto.getRandomValues</dd>
+            </div>
+          </dl>
+
+          <div class="privacy-box">
+            <h3>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M6 1h4v1h3v1h1v5h-1v3h-1v2h-2v1H9v1H7v-1H6v-1H4v-2H3V8H2V3h1V2h3zm4 4h1v2h-1v1H9v1H8v1H6V9H5V7h1v1h2V7h1V6h1z"
+                />
+              </svg>
+              <span data-i18n="zeroTraceTitle">Garanzia Zero Tracce</span>
+            </h3>
+            <ul class="privacy-list">
+              <li>
+                <i class="privacy-dot" aria-hidden="true"></i>
+                <span data-i18n="zeroStorage">
+                  Nessun uso di <code>localStorage</code>, <code>sessionStorage</code>, IndexedDB o cookie.
+                </span>
+              </li>
+              <li>
+                <i class="privacy-dot" aria-hidden="true"></i>
+                <span data-i18n="zeroNetwork">
+                  Rete bloccata dal browser con <code>connect-src 'none'</code> e font ospitati in locale.
+                </span>
+              </li>
+              <li>
+                <i class="privacy-dot" aria-hidden="true"></i>
+                <span data-i18n="zeroUnload">
+                  Alla chiusura o uscita dalla scheda la password in RAM e nel DOM viene azzerata.
+                </span>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Concise Technical Explainer -->
+      <section id="architettura" class="architecture" aria-labelledby="arch-heading">
+        <h2 id="arch-heading" class="visually-hidden" data-i18n="navSecurity">
+          Sicurezza e architettura
+        </h2>
+        <div class="wrap arch-grid">
+          <div class="arch-item">
+            <h3>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M2 1h12v1h1v12h-1v1H2v-1H1V2h1zm1 2v10h10V3zm1 1h2v2H4zm6 0h2v2h-2zM7 7h2v2H7zm-3 3h2v2H4zm6 0h2v2h-2z"
+                />
+              </svg>
+              <span data-i18n="arch1Title">Campionamento senza bias</span>
+            </h3>
+            <p data-i18n="arch1Body">
+              Ogni carattere è estratto tramite <code>window.crypto.getRandomValues</code> con rejection sampling su interi a 32 bit, eliminando qualsiasi distorsione del modulo.
+            </p>
+          </div>
+
+          <div class="arch-item">
+            <h3>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M5 1h6v1h1v4h2v1h1v7h-1v1H2v-1H1V7h1V6h2V2h1zm1 2v3h4V3zm1 6v4h2V9z"
+                />
+              </svg>
+              <span data-i18n="arch2Title">Memoria effimera</span>
+            </h3>
+            <p data-i18n="arch2Body">
+              La password non entra mai in campi <code>&lt;input&gt;</code>, URL o cronologia del browser. Un listener su <code>pagehide</code> svuota immediatamente lo stato quando chiudi la pagina.
+            </p>
+          </div>
+
+          <div class="arch-item">
+            <h3>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+                <path
+                  fill-rule="evenodd"
+                  d="M6 1h4v1h3v1h1v5h-1v3h-1v2h-2v1H9v1H7v-1H6v-1H4v-2H3V8H2V3h1V2h3zm4 4h1v2h-1v1H9v1H8v1H6V9H5V7h1v1h2V7h1V6h1z"
+                />
+              </svg>
+              <span data-i18n="arch3Title">Codice ispezionabile</span>
+            </h3>
+            <p data-i18n="arch3Body">
+              Zero dipendenze esterne o script offuscati: HTML, CSS e JavaScript sono leggibili direttamente nel repository e verificabili dai DevTools del browser.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-inner">
+        <span>Giuseppe Maglione · TitanGra16</span>
+        <div class="footer-links">
+          <a class="text-link" href="https://titangra16.github.io/">
+            <span data-i18n="navPortfolio">Portfolio</span>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M4 2h10v10h-2V6h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4H4z"
+              />
+            </svg>
+          </a>
+          <a
+            class="text-link"
+            href="https://github.com/TitanGra16/PW-generator"
+            rel="noopener noreferrer"
+          >
+            <span data-i18n="sourceLink">Codice sorgente</span>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor">
+              <path
+                fill-rule="evenodd"
+                d="M4 2h10v10h-2V6h-1v1h-1v1H9v1H8v1H7v1H6v1H5v1H4v1H2v-2h1v-1h1v-1h1V9h1V8h1V7h1V6h1V5h1V4H4z"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
